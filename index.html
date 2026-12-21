@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LuaForge — Script Library</title>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --surface: #111114;
+    --surface-2: #17171c;
+    --border: #222228;
+    --border-hi: #2e2e38;
+    --text: #e8e8ed;
+    --muted: #6b6b7a;
+    --accent: #7c5cff;
+    --accent-dim: #5c3fd6;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,12,.85);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .logo { display: flex; align-items: center; gap: 9px; text-decoration: none; flex-shrink: 0; }
+  .logo-mark {
+    width: 26px; height: 26px; background: var(--accent); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; letter-spacing: -1px;
+  }
+  .logo-text { font-size: 15px; font-weight: 700; letter-spacing: -.3px; color: var(--text); }
+  .logo-text span { color: var(--accent); }
+  .nav-links { display: flex; gap: 2px; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    padding: 5px 10px; border-radius: 6px; transition: color .15s, background .15s;
+  }
+  .nav-links a:hover, .nav-links a.on { color: var(--text); background: var(--surface-2); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .nav-search {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 12px; color: var(--text); font-size: 13px; width: 180px; outline: none;
+    transition: border-color .15s, width .2s;
+  }
+  .nav-search::placeholder { color: var(--muted); }
+  .nav-search:focus { border-color: var(--accent); width: 220px; }
+  .btn-upload {
+    background: var(--accent); color: #fff; border: none; padding: 6px 14px;
+    border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: background .15s; font-family: var(--sans);
+  }
+  .btn-upload:hover { background: var(--accent-dim); }
+  .btn-auth {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi);
+    padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: border-color .15s; font-family: var(--sans);
+  }
+  .btn-auth:hover { border-color: var(--accent); }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px; background: var(--surface-2);
+    border: 1px solid var(--border-hi); border-radius: 8px; padding: 4px 10px 4px 4px;
+    font-size: 12px; cursor: pointer; transition: border-color .15s;
+  }
+  .user-chip:hover { border-color: var(--accent); }
+  .user-avatar {
+    width: 24px; height: 24px; border-radius: 6px; background: var(--accent);
+    color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; text-transform: uppercase;
+  }
+  .user-menu {
+    position: absolute; top: 50px; right: 28px; background: var(--surface);
+    border: 1px solid var(--border-hi); border-radius: 10px; padding: 6px;
+    min-width: 170px; box-shadow: 0 12px 40px rgba(0,0,0,.5); z-index: 150;
+    display: none;
+  }
+  .user-menu.open { display: block; }
+  .user-menu button {
+    display: block; width: 100%; text-align: left; background: transparent; border: none;
+    color: var(--text); font-size: 13px; padding: 8px 10px; border-radius: 6px;
+    cursor: pointer; font-family: var(--sans);
+  }
+  .user-menu button:hover { background: var(--surface-2); }
+  .user-menu .logout { color: var(--red); }
+
+  /* ── LAYOUT ── */
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 28px; }
+  .hero { padding: 52px 0 36px; border-bottom: 1px solid var(--border); }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 11px;
+    font-family: var(--mono); text-transform: uppercase; letter-spacing: .12em;
+    color: var(--accent); margin-bottom: 14px;
+  }
+  .hero-eyebrow::before { content: ''; width: 18px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-size: 38px; font-weight: 700; letter-spacing: -1.4px;
+    line-height: 1.1; margin-bottom: 10px; color: var(--text);
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero-sub { color: var(--muted); font-size: 14px; max-width: 520px; }
+  .hero-stats { display: flex; gap: 32px; margin-top: 30px; }
+  .stat-v {
+    font-family: var(--mono); font-size: 20px; font-weight: 600;
+    color: var(--text); letter-spacing: -.5px;
+  }
+  .stat-l {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--muted); margin-top: 2px;
+  }
+
+  /* ── MAIN GRID ── */
+  .main-grid {
+    display: grid; grid-template-columns: 220px 1fr; gap: 28px;
+    padding: 28px 0 64px; align-items: start;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar { position: sticky; top: 74px; }
+  .sb-section { margin-bottom: 24px; }
+  .sb-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--muted); margin-bottom: 8px; padding-left: 8px;
+  }
+  .sb-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    border-radius: 7px; color: var(--muted); font-size: 13px; cursor: pointer;
+    text-decoration: none; transition: background .12s, color .12s;
+    border-left: 2px solid transparent;
+  }
+  .sb-item:hover { background: var(--surface); color: var(--text); }
+  .sb-item.active { background: var(--surface-2); color: var(--text); border-left-color: var(--accent); }
+  .sb-item .icon { font-size: 14px; width: 18px; text-align: center; opacity: .7; }
+  .sb-item.active .icon { opacity: 1; }
+  .sb-count {
+    margin-left: auto; font-family: var(--mono); font-size: 10px;
+    color: var(--muted); background: var(--surface-2); padding: 1px 6px; border-radius: 4px;
+  }
+
+  /* ── FEED ── */
+  .feed-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .feed-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+  .feed-head h2 span { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 13px; }
+  .sort-tabs { display: flex; gap: 3px; }
+  .sort-tab {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    font-family: var(--sans); transition: all .12s;
+  }
+  .sort-tab:hover { color: var(--text); }
+  .sort-tab.on { background: var(--surface-2); border-color: var(--border-hi); color: var(--text); }
+
+  /* ── CARDS ── */
+  .card-list { display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+    padding: 16px 18px; display: grid; grid-template-columns: 1fr auto; gap: 16px;
+    align-items: start; transition: border-color .15s, background .15s;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+    background: var(--accent); opacity: 0; transition: opacity .15s;
+  }
+  .card:hover { border-color: var(--border-hi); background: var(--surface-2); }
+  .card:hover::before { opacity: 1; }
+  .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .badge {
+    font-size: 10px; font-family: var(--mono); text-transform: uppercase;
+    letter-spacing: .07em; padding: 2px 7px; border-radius: 4px; font-weight: 600;
+  }
+  .badge-free { background: rgba(34,197,94,.12); color: var(--green); }
+  .badge-key { background: rgba(245,158,11,.12); color: var(--amber); }
+  .badge-verified { background: rgba(124,92,255,.15); color: var(--accent); }
+  .card-title {
+    font-size: 15px; font-weight: 600; letter-spacing: -.2px;
+    color: var(--text); margin-bottom: 3px; line-height: 1.3;
+  }
+  .card-game { font-size: 12px; color: var(--muted); margin-bottom: 7px; font-family: var(--mono); }
+  .card-desc {
+    font-size: 13px; color: #9a9aa8; line-height: 1.5; max-width: 560px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-meta {
+    display: flex; align-items: center; gap: 14px; margin-top: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  .card-meta span { display: flex; align-items: center; gap: 4px; }
+  .card-meta .dot { opacity: .4; }
+  .card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+  .card-right-top { display: flex; gap: 6px; align-items: center; }
+  .exec-btn {
+    background: var(--accent); color: #fff; border: none; padding: 7px 13px;
+    border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    font-family: var(--sans); transition: background .15s, transform .1s; white-space: nowrap;
+  }
+  .exec-btn:hover { background: var(--accent-dim); }
+  .exec-btn:active { transform: scale(.97); }
+  .copy-btn {
+    background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--muted);
+    padding: 5px 10px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    font-family: var(--mono); transition: all .12s; white-space: nowrap;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+  .copy-btn.done { color: var(--green); border-color: var(--green); }
+  .fav-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    width: 30px; height: 30px; border-radius: 6px; cursor: pointer;
+    font-size: 14px; transition: all .12s; display: flex; align-items: center; justify-content: center;
+  }
+  .fav-btn:hover { border-color: var(--red); color: var(--red); }
+  .fav-btn.on { border-color: var(--red); color: var(--red); background: rgba(239,68,68,.1); }
+
+  /* ── CODE PREVIEW ── */
+  .card-code {
+    grid-column: 1 / -1; background: #0d0d10; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; font-family: var(--mono); font-size: 12px;
+    color: #a5a5b8; overflow-x: auto; line-height: 1.65; display: none; white-space: pre;
+  }
+  .card-code.open { display: block; }
+  .card-code .k { color: #c792ea; }
+  .card-code .s { color: #c3e88d; }
+  .card-code .c { color: #545463; }
+
+  /* ── COMMENTS ── */
+  .comments {
+    grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 14px; display: none;
+  }
+  .comments.open { display: block; }
+  .comment {
+    display: flex; gap: 10px; padding: 8px 0; font-size: 13px;
+  }
+  .comment-avatar {
+    width: 26px; height: 26px; border-radius: 6px; background: var(--surface-2);
+    color: var(--accent); font-family: var(--mono); font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; text-transform: uppercase;
+  }
+  .comment-body { flex: 1; }
+  .comment-author { font-size: 12px; font-weight: 600; color: var(--text); }
+  .comment-time { font-size: 11px; color: var(--muted); margin-left: 6px; font-family: var(--mono); }
+  .comment-text { color: #b0b0c0; font-size: 13px; margin-top: 2px; }
+  .comment-form {
+    display: flex; gap: 8px; margin-top: 12px;
+  }
+  .comment-form input {
+    flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    padding: 8px 11px; color: var(--text); font-size: 13px; outline: none; font-family: var(--sans);
+  }
+  .comment-form input:focus { border-color: var(--accent); }
+  .comment-form button {
+    background: var(--accent); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--sans);
+  }
+  .comment-form button:hover { background: var(--accent-dim); }
+  .comment-login-hint {
+    font-size: 12px; color: var(--muted); margin-top: 10px; font-style: italic;
+  }
+
+  /* ── PAGINATION ── */
+  .pagination { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 28px; }
+  .pg-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    width: 32px; height: 32px; border-radius: 7px; cursor: pointer; font-size: 13px;
+    font-family: var(--mono); transition: all .12s; display: flex; align-items: center; justify-content: center;
+  }
+  .pg-btn:hover { color: var(--text); border-color: var(--border-hi); }
+  .pg-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ── EXECUTOR BAR ── */
+  .exec-bar {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center;
+    gap: 14px; flex-wrap: wrap;
+  }
+  .exec-bar-label {
+    font-size: 12px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: .08em; white-space: nowrap;
+  }
+  .exec-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 8px rgba(34,197,94,.6); animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .exec-name { font-family: var(--mono); font-size: 12px; color: var(--text); }
+  .exec-list { display: flex; gap: 14px; flex-wrap: wrap; }
+
+  /* ── TRENDING STRIP ── */
+  .trend-strip { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+  .trend-chip {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+    padding: 7px 12px; font-size: 12px; color: var(--muted); cursor: pointer;
+    transition: all .13s; white-space: nowrap; display: flex; align-items: center; gap: 6px;
+  }
+  .trend-chip:hover { border-color: var(--accent); color: var(--text); }
+  .trend-chip .rank { font-family: var(--mono); font-size: 10px; color: var(--accent); font-weight: 600; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    padding: 56px 20px; text-align: center; color: var(--muted);
+    border: 1px dashed var(--border-hi); border-radius: 12px; background: var(--surface);
+  }
+  .empty h3 { color: var(--text); font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .empty p { font-size: 13px; max-width: 360px; margin: 0 auto 16px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--text);
+    padding: 10px 18px; border-radius: 9px; font-size: 13px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.5); opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; z-index: 999;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast-ok { color: var(--green); }
+  .toast-info { color: var(--accent); }
+  .toast-err { color: var(--red); }
+
+  /* ── MODAL ── */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.72); backdrop-filter: blur(4px);
+    z-index: 200; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .18s;
+  }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border-hi); border-radius: 13px;
+    padding: 24px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto;
+    transform: scale(.96); transition: transform .18s;
+  }
+  .modal-bg.open .modal { transform: scale(1); }
+  .modal h3 { font-size: 17px; font-weight: 700; margin-bottom: 16px; letter-spacing: -.3px; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px;
+    text-transform: uppercase; letter-spacing: .08em;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    padding: 8px 11px; color: var(--text); font-size: 13px; font-family: var(--sans);
+    outline: none; transition: border-color .13s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 90px; font-family: var(--mono); font-size: 12px; }
+  .modal-foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  .btn-sec {
+    background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--text);
+    padding: 8px 16px; border-radius: 7px; font-size: 13px; cursor: pointer; font-family: var(--sans);
+  }
+  .btn-sec:hover { border-color: var(--accent); }
+  .btn-pri {
+    background: var(--accent); border: none; color: #fff; padding: 8px 18px;
+    border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--sans);
+  }
+  .btn-pri:hover { background: var(--accent-dim); }
+  .modal-switch {
+    text-align: center; font-size: 12px; color: var(--muted); margin-top: 14px;
+  }
+  .modal-switch a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .modal-switch a:hover { text-decoration: underline; }
+  .form-err {
+    font-size: 12px; color: var(--red); margin-top: 6px; display: none;
+  }
+  .form-err.show { display: block; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3a3a48; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .sidebar { position: static; display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+    .sb-section { margin-bottom: 0; flex-shrink: 0; }
+    .hero h1 { font-size: 28px; }
+    .nav-links { display: none; }
+    .nav-search { width: 140px; }
+  }
+  @media (max-width: 600px) {
+    nav { padding: 0 16px; }
+    .wrap { padding: 0 16px; }
+    .card { grid-template-columns: 1fr; }
+    .card-right { flex-direction: row; align-items: center; flex-wrap: wrap; }
+    .hero-stats { gap: 20px; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="#">
+    <div class="logo-mark">LS</div>
+    <span class="logo-text">Lua<span>Forge</span></span>
+  </a>
+  <div class="nav-links">
+    <a href="#" class="on">Explore</a>
+    <a href="#">Trending</a>
+    <a href="#">Executors</a>
+    <a href="#">Games</a>
+    <a href="#">Creators</a>
+  </div>
+  <div class="nav-right">
+    <input class="nav-search" id="navSearch" placeholder="Search scripts...">
+    <button class="btn-upload" onclick="openUploadModal()">+ Upload</button>
+    <div id="authArea"></div>
+  </div>
+  <div class="user-menu" id="userMenu"></div>
+</nav>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-eyebrow">Community Script Library</div>
+    <h1>Scripts that just <em>work</em>.</h1>
+    <p class="hero-sub">Browse, verify, and execute community-made scripts. Curated. No bloat. No dead loadstrings.</p>
+    <div class="hero-stats">
+      <div><div class="stat-v" id="statScripts">0</div><div class="stat-l">Scripts</div></div>
+      <div><div class="stat-v" id="statExecs">0</div><div class="stat-l">Executions</div></div>
+      <div><div class="stat-v" id="statCreators">0</div><div class="stat-l">Creators</div></div>
+      <div><div class="stat-v">99.2%</div><div class="stat-l">Working Rate</div></div>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <aside class="sidebar">
+      <div class="sb-section">
+        <div class="sb-title">Browse</div>
+        <a class="sb-item active" data-filter="all"><span class="icon">◈</span> All Scripts <span class="sb-count" id="c-all">0</span></a>
+        <a class="sb-item" data-filter="free"><span class="icon">✓</span> Free <span class="sb-count" id="c-free">0</span></a>
+        <a class="sb-item" data-filter="keyless"><span class="icon">⚡</span> Keyless <span class="sb-count" id="c-keyless">0</span></a>
+        <a class="sb-item" data-filter="verified"><span class="icon">◆</span> Verified <span class="sb-count" id="c-verified">0</span></a>
+        <a class="sb-item" data-filter="favorites"><span class="icon">♥</span> Favorites <span class="sb-count" id="c-fav">0</span></a>
+      </div>
+      <div class="sb-section">
+        <div class="sb-title">Games</div>
+        <a class="sb-item" data-game="__dynamic"></a>
+      </div>
+      <div class="sb-section">
+        <div class="sb-title">Executors</div>
+        <div class="exec-list">
+          <div style="display:flex;align-items:center;gap:6px;padding:5px 0"><div class="exec-dot"></div><span class="exec-name">Potassium</span></div>
+          <div style="display:flex;align-items:center;gap:6px;padding:5px 0"><div class="exec-dot"></div><span class="exec-name">Wave</span></div>
+          <div style="display:flex;align-items:center;gap:6px;padding:5px 0"><div class="exec-dot" style="background:var(--amber);box-shadow:0 0 8px rgba(245,158,11,.6)"></div><span class="exec-name">Solara</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="exec-bar">
+        <div class="exec-bar-label">Live Executors</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:6px"><div class="exec-dot"></div><span class="exec-name">Potassium v3.3</span></div>
+          <div style="display:flex;align-items:center;gap:6px"><div class="exec-dot"></div><span class="exec-name">Wave</span></div>
+          <div style="display:flex;align-items:center;gap:6px"><div class="exec-dot" style="background:var(--amber);box-shadow:0 0 8px rgba(245,158,11,.6)"></div><span class="exec-name">Solara</span></div>
+        </div>
+      </div>
+
+      <div class="trend-strip" id="trendStrip"></div>
+
+      <div class="feed-head">
+        <h2 id="feedTitle">All Scripts <span id="feedCount">0</span></h2>
+        <div class="sort-tabs">
+          <button class="sort-tab on" data-sort="hot">Hot</button>
+          <button class="sort-tab" data-sort="new">New</button>
+          <button class="sort-tab" data-sort="top">Top</button>
+        </div>
+      </div>
+
+      <div class="card-list" id="cardList"></div>
+      <div class="pagination" id="pagination"></div>
+    </main>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-bg" id="authModalBg">
+  <div class="modal">
+    <h3 id="authTitle">Sign In</h3>
+    <div class="field">
+      <label>Username</label>
+      <input id="auth-user" placeholder="your username" autocomplete="username">
+    </div>
+    <div class="field" id="authConfirmField" style="display:none">
+      <label>Confirm Password</label>
+      <input id="auth-pass2" type="password" placeholder="repeat password" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="auth-pass" type="password" placeholder="password" autocomplete="current-password">
+    </div>
+    <div class="form-err" id="authErr"></div>
+    <div class="modal-foot">
+      <button class="btn-sec" onclick="closeAuthModal()">Cancel</button>
+      <button class="btn-pri" id="authSubmitBtn" onclick="submitAuth()">Sign In</button>
+    </div>
+    <div class="modal-switch" id="authSwitch"></div>
+  </div>
+</div>
+
+<!-- UPLOAD MODAL -->
+<div class="modal-bg" id="uploadModalBg">
+  <div class="modal">
+    <h3>Upload a Script</h3>
+    <div class="field">
+      <label>Script Name</label>
+      <input id="f-name" placeholder="e.g. Ultra Killaura v2">
+    </div>
+    <div class="field">
+      <label>Game</label>
+      <input id="f-game" placeholder="e.g. RIVALS">
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea id="f-desc" placeholder="What does it do?"></textarea>
+    </div>
+    <div class="field">
+      <label>Loadstring</label>
+      <textarea id="f-load" placeholder='loadstring(game:HttpGet("..."))()'></textarea>
+    </div>
+    <div class="field">
+      <label>Access</label>
+      <select id="f-access">
+        <option value="free">Free</option>
+        <option value="key">Key Required</option>
+      </select>
+    </div>
+    <div class="form-err" id="uploadErr"></div>
+    <div class="modal-foot">
+      <button class="btn-sec" onclick="closeUploadModal()">Cancel</button>
+      <button class="btn-pri" onclick="submitUpload()">Publish</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── STORAGE KEYS ── */
+const LS_SCRIPTS = 'luaforge_scripts_v2';
+const LS_FAVS = 'luaforge_favs_v2';
+const LS_USERS = 'luaforge_users_v2';
+const LS_SESSION = 'luaforge_session_v2';
+const LS_EXECS = 'luaforge_execs_v2';
+
+/* ── HASH (simple, client-side only) ── */
+function hashPw(pw) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < pw.length; i++) {
+    h ^= pw.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
+
+/* ── STATE ── */
+let SCRIPTS = [];
+let USERS = [];
+let favs = new Set();
+let session = null;
+let execsCount = 0;
+let authMode = 'login';
+let state = { filter:'all', game:null, sort:'hot', page:1, perPage:10, search:'', expandedCode:new Set(), expandedComments:new Set() };
+
+const $ = s => document.querySelector(s);
+const $ = s => [...document.querySelectorAll(s)];
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1).replace(/\.0$/,'')+'m' : n >= 1000 ? (n/1000).toFixed(1).replace(/\.0$/,'')+'k' : String(n);
+
+/* ── TOAST ── */
+function toast(msg, type='info') {
+  const t = $('#toast');
+  const icon = type==='ok' ? '✓' : type==='err' ? '✕' : '◈';
+  const cls = type==='ok' ? 'toast-ok' : type==='err' ? 'toast-err' : 'toast-info';
+  t.innerHTML = `<span class="${cls}">${icon}</span><span>${msg}</span>`;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ── LOAD / SAVE ── */
+function loadAll() {
+  try { SCRIPTS = JSON.parse(localStorage.getItem(LS_SCRIPTS) || '[]'); } catch { SCRIPTS = []; }
+  if (!Array.isArray(SCRIPTS)) SCRIPTS = [];
+  try { USERS = JSON.parse(localStorage.getItem(LS_USERS) || '[]'); } catch { USERS = []; }
+  if (!Array.isArray(USERS)) USERS = [];
+  try {
+    const f = JSON.parse(localStorage.getItem(LS_FAVS) || '[]');
+    favs = new Set(Array.isArray(f) ? f : []);
+  } catch { favs = new Set(); }
+  try { execsCount = parseInt(localStorage.getItem(LS_EXECS) || '0', 10) || 0; } catch { execsCount = 0; }
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_SESSION) || 'null');
+    if (s && USERS.some(u => u.name === s.name)) session = s;
+    else session = null;
+  } catch { session = null; }
+  SCRIPTS.forEach(s => {
+    if (!Array.isArray(s.comments)) s.comments = [];
+    if (typeof s.views !== 'number') s.views = 0;
+    if (typeof s.likes !== 'number') s.likes = 0;
+    if (typeof s.hot !== 'number') s.hot = 50;
+  });
+}
+function saveScripts() { localStorage.setItem(LS_SCRIPTS, JSON.stringify(SCRIPTS)); }
+function saveUsers() { localStorage.setItem(LS_USERS, JSON.stringify(USERS)); }
+function saveFavs() { localStorage.setItem(LS_FAVS, JSON.stringify([...favs])); }
+function saveSession() {
+  try {
+    if (session) localStorage.setItem(LS_SESSION, JSON.stringify(session));
+    else localStorage.removeItem(LS_SESSION);
+  } catch {}
+}
+function saveExecs() { localStorage.setItem(LS_EXECS, String(execsCount)); }
+
+/* ── AUTH ── */
+function openAuthModal(mode='login') {
+  authMode = mode;
+  $('#authTitle').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
+  $('#authSubmitBtn').textContent = mode === 'login' ? 'Sign In' : 'Sign Up';
+  $('#authConfirmField').style.display = mode === 'signup' ? 'block' : 'none';
+  $('#authSwitch').innerHTML = mode === 'login'
+    ? `Don't have an account? <a onclick="switchAuth('signup')">Sign up</a>`
+    : `Already have an account? <a onclick="switchAuth('login')">Sign in</a>`;
+  $('#authErr').classList.remove('show');
+  $('#auth-user').value = '';
+  $('#auth-pass').value = '';
+  $('#auth-pass2').value = '';
+  $('#authModalBg').classList.add('open');
+  setTimeout(() => $('#auth-user').focus(), 80);
+}
+function switchAuth(mode) {
+  authMode = mode;
+  $('#authTitle').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
+  $('#authSubmitBtn').textContent = mode === 'login' ? 'Sign In' : 'Sign Up';
+  $('#authConfirmField').style.display = mode === 'signup' ? 'block' : 'none';
+  $('#authSwitch').innerHTML = mode === 'login'
+    ? `Don't have an account? <a onclick="switchAuth('signup')">Sign up</a>`
+    : `Already have an account? <a onclick="switchAuth('login')">Sign in</a>`;
+  $('#authErr').classList.remove('show');
+}
+function closeAuthModal() { $('#authModalBg').classList.remove('open'); }
+
+function authErr(msg) {
+  const e = $('#authErr'); e.textContent = msg; e.classList.add('show');
+}
+
+function submitAuth() {
+  const name = $('#auth-user').value.trim();
+  const pass = $('#auth-pass').value;
+  const pass2 = $('#auth-pass2').value;
+  if (!name || name.length < 3) return authErr('Username must be at least 3 characters.');
+  if (!/^[a-zA-Z0-9_]+$/.test(name)) return authErr('Username: letters, numbers, underscore only.');
+  if (!pass || pass.length < 4) return authErr('Password must be at least 4 characters.');
+
+  if (authMode === 'signup') {
+    if (USERS.some(u => u.name.toLowerCase() === name.toLowerCase())) return authErr('That username is already taken.');
+    if (pass !== pass2) return authErr('Passwords do not match.');
+    const user = { name, hash: hashPw(pass), created: Date.now() };
+    USERS.push(user);
+    saveUsers();
+    session = { name: user.name };
+    saveSession();
+    closeAuthModal();
+    renderAuth();
+    toast(`Welcome, ${name}`, 'ok');
+  } else {
+    const user = USERS.find(u => u.name.toLowerCase() === name.toLowerCase());
+    if (!user) return authErr('No account with that username.');
+    if (user.hash !== hashPw(pass)) return authErr('Incorrect password.');
+    session = { name: user.name };
+    saveSession();
+    closeAuthModal();
+    renderAuth();
+    toast(`Signed in as ${name}`, 'ok');
+  }
+  renderCards();
+}
+
+function logout() {
+  session = null;
+  saveSession();
+  $('#userMenu').classList.remove('open');
+  renderAuth();
+  renderCards();
+  toast('Signed out', 'info');
+}
+
+/* ── RENDER AUTH AREA ── */
+function renderAuth() {
+  const area = $('#authArea');
+  const menu = $('#userMenu');
+  if (session) {
+    const initial = session.name[0].toUpperCase();
+    area.innerHTML = `<div class="user-chip" onclick="toggleUserMenu()">
+      <div class="user-avatar">${initial}</div>
+      <span>${session.name}</span>
+    </div>`;
+    menu.innerHTML = `
+      <button onclick="openUploadModal(); document.getElementById('userMenu').classList.remove('open')">+ Upload Script</button>
+      <button onclick="viewMyScripts(); document.getElementById('userMenu').classList.remove('open')">My Scripts</button>
+      <button class="logout" onclick="logout()">Sign Out</button>
+    `;
+  } else {
+    area.innerHTML = `<button class="btn-auth" onclick="openAuthModal('login')">Sign In</button>`;
+    menu.innerHTML = '';
+  }
+}
+function toggleUserMenu() { $('#userMenu').classList.toggle('open'); }
+function viewMyScripts() {
+  state.filter = 'mine'; state.game = null; state.page = 1;
+  $('.sb-item').forEach(el => el.classList.remove('active'));
+  renderCards();
+}
+
+/* ── FILTER / SORT ── */
+function getFiltered() {
+  let list = [...SCRIPTS];
+  if (state.filter === 'free') list = list.filter(s => s.access === 'free');
+  if (state.filter === 'keyless') list = list.filter(s => s.access === 'free' && !s.verified);
+  if (state.filter === 'verified') list = list.filter(s => s.verified);
+  if (state.filter === 'favorites') list = list.filter(s => favs.has(s.id));
+  if (state.filter === 'mine') list = list.filter(s => session && s.author === session.name);
+  if (state.game) list = list.filter(s => s.game === state.game);
+  if (state.search) {
+    const q = state.search.toLowerCase();
+    list = list.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      s.game.toLowerCase().includes(q) ||
+      s.desc.toLowerCase().includes(q) ||
+      s.author.toLowerCase().includes(q)
+    );
+  }
+  if (state.sort === 'hot') list.sort((a,b) => b.hot - a.hot);
+  if (state.sort === 'new') list.sort((a,b) => new Date(b.date) - new Date(a.date));
+  if (state.sort === 'top') list.sort((a,b) => b.views - a.views);
+  return list;
+}
+
+function highlightCode(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/(".*?")/g,'<span class="s">$1</span>')
+    .replace(/\b(loadstring|game|HttpGet|if|then|end|local|function|return|for|do)\b/g,'<span class="k">$1</span>')
+    .replace(/(--.*$)/gm,'<span class="c">$1</span>');
+}
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s/60) + 'm ago';
+  if (s < 86400) return Math.floor(s/3600) + 'h ago';
+  return Math.floor(s/86400) + 'd ago';
+}
+
+/* ── RENDER CARDS ── */
+function renderCards() {
+  const list = getFiltered();
+  const total = list.length;
+  const totalPages = Math.max(1, Math.ceil(total / state.perPage));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page - 1) * state.perPage;
+  const page = list.slice(start, start + state.perPage);
+
+  let title;
+  if (state.game) title = state.game;
+  else if (state.filter === 'all') title = 'All';
+  else if (state.filter === 'mine') title = 'My';
+  else title = state.filter[0].toUpperCase() + state.filter.slice(1);
+  $('#feedTitle').innerHTML = title + ' Scripts <span id="feedCount">' + total + '</span>';
+
+  const cl = $('#cardList');
+  if (!page.length) {
+    if (!SCRIPTS.length) {
+      cl.innerHTML = `<div class="empty">
+        <h3>No scripts yet</h3>
+        <p>Be the first to upload a script. Sign in or create an account to get started.</p>
+        <button class="btn-upload" onclick="openUploadModal()">+ Upload a Script</button>
+      </div>`;
+    } else {
+      cl.innerHTML = '<div class="empty"><h3>Nothing here</h3><p>No scripts match that filter.</p></div>';
+    }
+    renderPagination(0);
+    return;
+  }
+
+  cl.innerHTML = page.map(s => {
+    const badges = [
+      s.verified ? '<span class="badge badge-verified">Verified</span>' : '',
+      s.access === 'free' ? '<span class="badge badge-free">Free</span>' : '<span class="badge badge-key">Key</span>',
+    ].join('');
+    const isOpen = state.expandedCode.has(s.id);
+    const isFav = favs.has(s.id);
+    const commentsOpen = state.expandedComments.has(s.id);
+    const commentCount = s.comments ? s.comments.length : 0;
+    const execCount = Math.round(s.views * 0.34) + (s.baseExecs || 0);
+    const isMine = session && s.author === session.name;
+
+    const commentsHtml = s.comments.map(c => `
+      <div class="comment">
+        <div class="comment-avatar">${c.author[0].toUpperCase()}</div>
+        <div class="comment-body">
+          <span class="comment-author">${c.author}</span>
+          <span class="comment-time">${timeAgo(c.time)}</span>
+          <div class="comment-text">${escapeHtml(c.text)}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const commentFormHtml = session ? `
+      <div class="comment-form">
+        <input id="cmt-${s.id}" placeholder="Add a comment..." onkeydown="if(event.key==='Enter')addComment(${s.id})">
+        <button onclick="addComment(${s.id})">Post</button>
+      </div>
+    ` : `<div class="comment-login-hint">Sign in to post a comment. <a style="color:var(--accent);cursor:pointer" onclick="openAuthModal('login')">Sign in</a></div>`;
+
+    return `<div class="card" data-id="${s.id}">
+      <div class="card-main">
+        <div class="card-top">${badges}</div>
+        <div class="card-title">${escapeHtml(s.name)}</div>
+        <div class="card-game">${escapeHtml(s.game)} · by @${escapeHtml(s.author)}</div>
+        <div class="card-desc">${escapeHtml(s.desc)}</div>
+        <div class="card-meta">
+          <span>▶ ${fmt(execCount)} execs</span>
+          <span class="dot">·</span>
+          <span>♥ ${fmt(s.likes)}</span>
+          <span class="dot">·</span>
+          <span>💬 ${commentCount}</span>
+          <span class="dot">·</span>
+          <span>${s.date}</span>
+        </div>
+      </div>
+      <div class="card-right">
+        <div class="card-right-top">
+          <button class="fav-btn ${isFav ? 'on' : ''}" onclick="toggleFav(${s.id},event)" title="Favorite">♥</button>
+          <button class="exec-btn" onclick="execScript(${s.id},event)">Execute</button>
+        </div>
+        <button class="copy-btn" onclick="copyLoad(${s.id},event)">copy loadstring</button>
+        <div style="display:flex;gap:6px">
+          <button class="copy-btn" onclick="toggleCode(${s.id},event)">${isOpen ? 'hide code' : 'view code'}</button>
+          <button class="copy-btn" onclick="toggleComments(${s.id},event)">${commentsOpen ? 'hide comments' : 'comments'}</button>
+        </div>
+        ${isMine ? `<button class="copy-btn" style="border-color:var(--red);color:var(--red)" onclick="deleteScript(${s.id},event)">delete</button>` : ''}
+      </div>
+      <div class="card-code ${isOpen ? 'open' : ''}">${highlightCode(s.loadstring)}</div>
+      <div class="comments ${commentsOpen ? 'open' : ''}">
+        ${commentsHtml || '<div style="font-size:12px;color:var(--muted);padding:6px 0">No comments yet.</div>'}
+        ${commentFormHtml}
+      </div>
+    </div>`;
+  }).join('');
+
+  renderPagination(totalPages);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderPagination(totalPages) {
+  const pg = $('#pagination');
+  if (totalPages <= 1) { pg.innerHTML = ''; return; }
+  let html = '';
+  for (let i = 1; i <= totalPages; i++) {
+    html += `<button class="pg-btn ${i === state.page ? 'on' : ''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  pg.innerHTML = html;
+}
+
+/* ── SIDEBAR COUNTS & GAMES ── */
+function renderCounts() {
+  $('#c-all').textContent = SCRIPTS.length;
+  $('#c-free').textContent = SCRIPTS.filter(s => s.access === 'free').length;
+  $('#c-keyless').textContent = SCRIPTS.filter(s => s.access === 'free' && !s.verified).length;
+  $('#c-verified').textContent = SCRIPTS.filter(s => s.verified).length;
+  $('#c-fav').textContent = favs.size;
+}
+
+function renderGames() {
+  const games = [...new Set(SCRIPTS.map(s => s.game).filter(Boolean))].sort();
+  const section = $('.sb-section')[1];
+  const titleEl = section.querySelector('.sb-title');
+  const existing = section.querySelectorAll('.sb-item[data-game]');
+  existing.forEach(el => el.remove());
+  games.forEach(g => {
+    const el = document.createElement('a');
+    el.className = 'sb-item' + (state.game === g ? ' active' : '');
+    el.dataset.game = g;
+    el.innerHTML = `<span class="icon">🎮</span> ${escapeHtml(g)}`;
+    el.addEventListener('click', () => setGame(g));
+    section.appendChild(el);
+  });
+}
+
+function renderTrendStrip() {
+  const strip = $('#trendStrip');
+  const top = [...SCRIPTS].sort((a,b) => b.hot - a.hot).slice(0, 6);
+  if (!top.length) { strip.innerHTML = ''; return; }
+  strip.innerHTML = top.map((s,i) =>
+    `<div class="trend-chip" onclick="setGame('${escapeHtml(s.game)}')"><span class="rank">${i+1}</span> ${escapeHtml(s.name)}</div>`
+  ).join('');
+}
+
+function renderStats() {
+  const totalViews = SCRIPTS.reduce((a,s) => a + s.views, 0);
+  const creators = new Set(SCRIPTS.map(s => s.author)).size;
+  animateNum('#statScripts', SCRIPTS.length);
+  animateNum('#statExecs', Math.round(totalViews * 0.34) + execsCount);
+  animateNum('#statCreators', creators);
+}
+
+function animateNum(sel, target) {
+  const el = $(sel);
+  if (!el) return;
+  el.textContent = fmt(target);
+}
+
+/* ── ACTIONS ── */
+function execScript(id, e) {
+  e.stopPropagation();
+  const s = SCRIPTS.find(x => x.id === id);
+  if (!s) return;
+  s.baseExecs = (s.baseExecs || 0) + 1;
+  execsCount++;
+  saveExecs();
+  saveScripts();
+  toast(`Executed "${s.name}" — copy the loadstring into your executor`, 'ok');
+  renderStats();
+  const card = e.target.closest('.card');
+  if (card) {
+    const meta = card.querySelector('.card-meta span');
+    if (meta) meta.textContent = `▶ ${fmt(Math.round(s.views * 0.34) + s.baseExecs)} execs`;
+  }
+}
+
+function copyLoad(id, e) {
+  e.stopPropagation();
+  const s = SCRIPTS.find(x => x.id === id);
+  if (!s) return;
+  const doCopy = () => {
+    toast('Loadstring copied', 'ok');
+    const btn = e.target;
+    btn.classList.add('done'); btn.textContent = 'copied ✓';
+    setTimeout(() => { btn.classList.remove('done'); btn.textContent = 'copy loadstring'; }, 1600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(s.loadstring).then(doCopy).catch(() => fallbackCopy(s.loadstring, doCopy));
+  } else fallbackCopy(s.loadstring, doCopy);
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); cb(); } catch { toast('Could not copy', 'err'); }
+  document.body.removeChild(ta);
+}
+
+function toggleCode(id, e) {
+  e.stopPropagation();
+  if (state.expandedCode.has(id)) state.expandedCode.delete(id); else state.expandedCode.add(id);
+  const card = e.target.closest('.card');
+  const code = card.querySelector('.card-code');
+  code.classList.toggle('open');
+  e.target.textContent = code.classList.contains('open') ? 'hide code' : 'view code';
+}
+
+function toggleComments(id, e) {
+  e.stopPropagation();
+  if (state.expandedComments.has(id)) state.expandedComments.delete(id); else state.expandedComments.add(id);
+  const card = e.target.closest('.card');
+  const c = card.querySelector('.comments');
+  c.classList.toggle('open');
+  e.target.textContent = c.classList.contains('open') ? 'hide comments' : 'comments';
+}
+
+function addComment(id) {
+  if (!session) { openAuthModal('login'); return; }
+  const s = SCRIPTS.find(x => x.id === id);
+  if (!s) return;
+  const input = document.getElementById('cmt-' + id);
+  const text = input.value.trim();
+  if (!text) return;
+  s.comments.push({ author: session.name, text, time: Date.now() });
+  saveScripts();
+  input.value = '';
+  renderCards();
+  // Re-open comments panel
+  if (!state.expandedComments.has(id)) {
+    state.expandedComments.add(id);
+    renderCards();
+  }
+  toast('Comment posted', 'ok');
+}
+
+function toggleFav(id, e) {
+  e.stopPropagation();
+  if (favs.has(id)) { favs.delete(id); toast('Removed from favorites', 'info'); }
+  else { favs.add(id); toast('Added to favorites', 'ok'); }
+  saveFavs();
+  renderCounts();
+  renderCards();
+}
+
+function deleteScript(id, e) {
+  e.stopPropagation();
+  const s = SCRIPTS.find(x => x.id === id);
+  if (!s || !session || s.author !== session.name) return;
+  if (!confirm(`Delete "${s.name}"?`)) return;
+  SCRIPTS = SCRIPTS.filter(x => x.id !== id);
+  favs.delete(id);
+  saveScripts(); saveFavs();
+  renderAll();
+  toast(`Deleted "${s.name}"`, 'info');
+}
+
+function goPage(p) { state.page = p; renderCards(); window.scrollTo({top:0,behavior:'smooth'}); }
+function setGame(g) {
+  state.game = g; state.page = 1;
+  state.filter = 'all';
+  $('.sb-item').forEach(el => el.classList.remove('active'));
+  $('.sb-item[data-game]').forEach(el => { if (el.dataset.game === g) el.classList.add('active'); });
+  renderCards();
+}
+
+/* ── MODALS ── */
+function openUploadModal() {
+  if (!session) {
+    openAuthModal('login');
+    toast('Sign in to upload scripts', 'info');
+    return;
+  }
+  $('#uploadModalBg').classList.add('open');
+  $('#uploadErr').classList.remove('show');
+  ['f-name','f-game','f-desc','f-load'].forEach(id => $('#'+id).value = '');
+  $('#f-access').value = 'free';
+}
+function closeUploadModal() { $('#uploadModalBg').classList.remove('open'); }
+
+function uploadErr(msg) {
+  const e = $('#uploadErr'); e.textContent = msg; e.classList.add('show');
+}
+
+function submitUpload() {
+  if (!session) { closeUploadModal(); openAuthModal('login'); return; }
+  const name = $('#f-name').value.trim();
+  const game = $('#f-game').value.trim();
+  const desc = $('#f-desc').value.trim();
+  const load = $('#f-load').value.trim();
+  const access = $('#f-access').value;
+  if (!name) return uploadErr('Script name is required.');
+  if (!game) return uploadErr('Game name is required.');
+  if (!load) return uploadErr('Loadstring is required.');
+  if (name.length > 80) return uploadErr('Name too long (max 80 chars).');
+  const id = SCRIPTS.length ? Math.max(...SCRIPTS.map(s => s.id)) + 1 : 1;
+  SCRIPTS.unshift({
+    id, name, game, desc: desc || 'No description provided.',
+    loadstring: load, access, verified: false, views: 1, likes: 0,
+    date: new Date().toISOString().slice(0,10), author: session.name,
+    hot: 100, comments: [], baseExecs: 0
+  });
+  saveScripts();
+  closeUploadModal();
+  state.page = 1;
+  state.filter = 'all';
+  state.game = null;
+  $('.sb-item').forEach(el => el.classList.remove('active'));
+  $('.sb-item[data-filter="all"]').forEach(el => el.classList.add('active'));
+  renderAll();
+  toast(`"${name}" published`, 'ok');
+}
+
+/* ── FILTERS / SORT / SEARCH ── */
+function bindEvents() {
+  $('.sb-item[data-filter]').forEach(el => {
+    el.addEventListener('click', () => {
+      state.filter = el.dataset.filter; state.game = null; state.page = 1;
+      $('.sb-item').forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+      renderCards();
+    });
+  });
+  $('.sort-tab').forEach(el => {
+    el.addEventListener('click', () => {
+      state.sort = el.dataset.sort; state.page = 1;
+      $('.sort-tab').forEach(x => x.classList.remove('on'));
+      el.classList.add('on');
+      renderCards();
+    });
+  });
+  $('#navSearch').addEventListener('input', e => {
+    state.search = e.target.value; state.page = 1; renderCards();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeAuthModal(); closeUploadModal();
+      $('#userMenu').classList.remove('open');
+    }
+  });
+  $('#authModalBg').addEventListener('click', e => { if (e.target === $('#authModalBg')) closeAuthModal(); });
+  $('#uploadModalBg').addEventListener('click', e => { if (e.target === $('#uploadModalBg')) closeUploadModal(); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.user-chip') && !e.target.closest('.user-menu')) {
+      $('#userMenu').classList.remove('open');
+    }
+  });
+}
+
+/* ── INIT ── */
+function renderAll() {
+  renderAuth();
+  renderCounts();
+  renderGames();
+  renderTrendStrip();
+  renderCards();
+  renderStats();
+}
+
+loadAll();
+bindEvents();
+renderAll();
+</script>
+</body>
+</html>
